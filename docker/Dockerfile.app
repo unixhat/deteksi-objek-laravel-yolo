@@ -9,7 +9,7 @@ COPY web-programming/deteksi-objek/ ./
 RUN composer dump-autoload --no-dev --optimize --no-scripts \
  && rm -rf .env storage python-ai tests node_modules database/database.sqlite bootstrap/cache/*.php
 
-FROM php:8.3.27-cli-alpine
+FROM php:8.3.36-cli-alpine
 RUN adduser -D -H -u 1000 app \
  && printf 'upload_max_filesize=6M\npost_max_size=8M\nexpose_php=Off\n' > $PHP_INI_DIR/conf.d/zz-app.ini
 COPY --from=vendor /app /app
