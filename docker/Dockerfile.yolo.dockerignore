@@ -1,0 +1,3 @@
+# Build context is the monorepo root: only the Flask app goes in.
+*
+!web-programming/deteksi-objek/python-ai/app.py

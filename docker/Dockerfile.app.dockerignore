@@ -1,0 +1,9 @@
+# Build context is the monorepo root: send only the demo app, never vendor/ or secrets.
+*
+!web-programming/deteksi-objek/**
+!infra/web/deteksi/entrypoint-app.sh
+web-programming/deteksi-objek/vendor
+web-programming/deteksi-objek/.env
+web-programming/deteksi-objek/storage
+web-programming/deteksi-objek/node_modules
+web-programming/deteksi-objek/database/database.sqlite

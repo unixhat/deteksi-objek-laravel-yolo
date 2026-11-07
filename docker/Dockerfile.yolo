@@ -1,0 +1,16 @@
+# YOLOv8 detection API for the P7 demo (Flask, port 5000, reachable only from the Laravel container).
+FROM python:3.12.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+ && rm -rf /var/lib/apt/lists/* \
+ && pip install --no-cache-dir torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu \
+ && pip install --no-cache-dir ultralytics==8.3.230 flask==3.1.2 pillow \
+ && useradd -M -u 1000 app
+COPY web-programming/deteksi-objek/python-ai/app.py /app/python-ai/app.py
+# Weights are baked in: the container has no internet at run time.
+RUN cd /app/python-ai && YOLO_CONFIG_DIR=/tmp/yolo python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')" \
+ && rm -rf /tmp/yolo && ls -l /app/python-ai/yolov8n.pt
+ENV YOLO_CONFIG_DIR=/tmp/yolo YOLO_OFFLINE=1 YOLO_VERBOSE=False
+USER app
+# app.py writes temp.jpg next to itself in the video; here the working folder is a tmpfs.
+WORKDIR /work
+CMD ["sh", "-c", "ln -sf /app/python-ai/yolov8n.pt /work/yolov8n.pt && exec python /app/python-ai/app.py"]
