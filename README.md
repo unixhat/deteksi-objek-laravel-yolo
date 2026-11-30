@@ -1,58 +1,139 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Deteksi Objek: Laravel 13 + YOLOv8
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![tests](https://github.com/unixhat/deteksi-objek-laravel-yolo/actions/workflows/tests.yml/badge.svg)](https://github.com/unixhat/deteksi-objek-laravel-yolo/actions/workflows/tests.yml)
 
-## About Laravel
+**Bahasa Indonesia** · [English](#english)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Aplikasi web deteksi objek. Laravel 13 menerima unggahan gambar, mengirimkannya ke API Flask yang menjalankan model
+YOLOv8n (Ultralytics), lalu menampilkan daftar objek yang terdeteksi. Kodenya mengikuti video praktik dosen; perubahan
+hanya pada perbaikan salah ketik dan pengaturan lewat env untuk deployment.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Tugas Praktek Pertemuan 7 mata kuliah Web Programming, Universitas Nusa Mandiri, kelas 12.8A.12. Tugas individu:
+Heriyanto (12250129), November 2026.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Gambar uji laptop | Gambar uji sepeda |
+|---|---|
+| ![Hasil deteksi laptop](docs/screenshots/deteksi-laptop.png) | ![Hasil deteksi sepeda](docs/screenshots/deteksi-sepeda.png) |
 
-## Learning Laravel
+Screenshot dari versi yang di-host di `tanya.guru/deteksi-objek`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Cara kerja
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. `GET /` menampilkan form unggah (`resources/views/detect.blade.php`).
+2. `POST /detect` memvalidasi file (gambar, maks. 5 MB, maks. 10 permintaan per menit), lalu
+   `DetectController` meneruskannya ke API YOLO (`YOLO_URL`, bawaan `http://127.0.0.1:5000/detect`).
+3. `python-ai/app.py` (Flask) menjalankan YOLOv8n dan mengembalikan `{"objects": [...]}`, daftar kelas unik.
+4. Laravel menampilkan daftar itu di bawah form.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Struktur repositori
 
-## Agentic Development
+| Path | Isi |
+|---|---|
+| `app/Http/Controllers/DetectController.php` | Form dan pemanggilan API YOLO |
+| `routes/web.php` | `GET /` dan `POST /detect` |
+| `resources/views/detect.blade.php` | Tampilan (Bootstrap 5) |
+| `python-ai/app.py` | API Flask + YOLOv8n |
+| `tests/Feature/DetectTest.php` | Pengujian alur deteksi dengan API YOLO tiruan |
+| `docker/`, `docker-compose.yml` | Image Laravel dan YOLO, menjalankan keduanya sekaligus |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Menjalankan di komputer lokal (seperti di video)
 
 ```bash
-composer require laravel/boost --dev
+# Terminal 1: API YOLO (model yolov8n.pt diunduh otomatis saat pertama jalan)
+cd python-ai
+pip install -r requirements.txt
+python app.py
 
-php artisan boost:install
+# Terminal 2: Laravel (PHP 8.3+, Composer)
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka http://127.0.0.1:8000.
 
-## Contributing
+### Menjalankan dengan Docker
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+cp docker/app.env.example docker/app.env
+docker compose run --rm --no-deps app php artisan key:generate --show   # salin hasilnya ke APP_KEY di docker/app.env
+docker compose up --build
+```
 
-## Code of Conduct
+Buka http://localhost:8000. Image YOLO sudah berisi bobot model, jadi tidak butuh internet saat berjalan.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Pengujian
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+GitHub Actions menjalankan pengujian PHP dan memeriksa sintaks `python-ai/app.py` di setiap push.
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## English
+
+An object detection web app. Laravel 13 accepts an image upload, sends it to a Flask API running the YOLOv8n model
+(Ultralytics) and shows the list of detected objects. The code follows the lecturer's practice video; the only changes
+are typo fixes and env settings for deployment.
+
+Practice assignment for meeting 7 of the Web Programming course, Universitas Nusa Mandiri, class 12.8A.12. Individual
+assignment: Heriyanto (12250129), November 2026.
+
+The screenshots above come from the hosted version at `tanya.guru/deteksi-objek`.
+
+### How it works
+
+1. `GET /` shows the upload form (`resources/views/detect.blade.php`).
+2. `POST /detect` validates the file (image, max 5 MB, max 10 requests per minute), then `DetectController` forwards it
+   to the YOLO API (`YOLO_URL`, default `http://127.0.0.1:5000/detect`).
+3. `python-ai/app.py` (Flask) runs YOLOv8n and returns `{"objects": [...]}`, the unique class names.
+4. Laravel lists them under the form.
+
+### Repository layout
+
+| Path | Content |
+|---|---|
+| `app/Http/Controllers/DetectController.php` | Form and the YOLO API call |
+| `routes/web.php` | `GET /` and `POST /detect` |
+| `resources/views/detect.blade.php` | View (Bootstrap 5) |
+| `python-ai/app.py` | Flask API + YOLOv8n |
+| `tests/Feature/DetectTest.php` | Tests of the detect flow with a faked YOLO API |
+| `docker/`, `docker-compose.yml` | Laravel and YOLO images, run together |
+
+### Running locally (as in the video)
+
+```bash
+# Terminal 1: YOLO API (yolov8n.pt is downloaded on the first run)
+cd python-ai
+pip install -r requirements.txt
+python app.py
+
+# Terminal 2: Laravel (PHP 8.3+, Composer)
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan serve
+```
+
+Open http://127.0.0.1:8000.
+
+### Running with Docker
+
+```bash
+cp docker/app.env.example docker/app.env
+docker compose run --rm --no-deps app php artisan key:generate --show   # put the output in APP_KEY in docker/app.env
+docker compose up --build
+```
+
+Open http://localhost:8000. The YOLO image carries the model weights, so it needs no internet at run time.
+
+### Testing
+
+```bash
+php artisan test
+```
+
+GitHub Actions runs the PHP tests and checks the syntax of `python-ai/app.py` on every push.
