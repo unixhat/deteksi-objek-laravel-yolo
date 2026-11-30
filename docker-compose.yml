@@ -1,0 +1,29 @@
+# Local run of the demo: Laravel on http://localhost:8000 calls the Flask + YOLOv8 API on port 5000.
+# Same shape as the hosted demo: two containers on one network, read-only images, storage in memory.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+    env_file: docker/app.env
+    environment:
+      - YOLO_URL=http://yolo:5000/detect
+    ports:
+      - "8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - "/app/storage:uid=1000,gid=1000"
+      - "/app/bootstrap/cache:uid=1000,gid=1000"
+    depends_on:
+      - yolo
+  yolo:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.yolo
+    environment:
+      - FLASK_HOST=0.0.0.0
+    read_only: true
+    tmpfs:
+      - /tmp
+      - "/work:uid=1000,gid=1000"
